@@ -1,9 +1,10 @@
 import { Test } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BookingsService } from './bookings.service.js';
 import { createPrismaMock, type PrismaMock } from '../testing/prisma-mock.js';
 import { aBooking, anEvent, dara } from '../testing/fixtures.js';
+import { Prisma } from '../generated/prisma/client.js';
 
 // Unit tests: the real BookingsService with a fake PrismaService.
 // They run in milliseconds and need no database.
@@ -55,12 +56,60 @@ describe('BookingsService', () => {
     });
 
     // TODO A1: write these tests (replace it.todo with it)
-    it.todo('409 with the number of seats left when the update changed no row');
-    it.todo('never says a negative number of seats is left');
-    it.todo(
-      'turns the unique constraint error (P2002) into 409 "already booked"',
-    );
-    it.todo('lets other database errors through unchanged (they become a 500)');
+    // it.todo('409 with the number of seats left when the update changed no row')
+    it('409 with the number of seats left when the update changed no row', async () =>{
+      // the preparation
+      prisma.event.findUnique.mockResolvedValue(
+        anEvent({ capacity:30, booked: 29 }),
+      );
+      prisma.event.updateMany.mockResolvedValue({count:0});
+      prisma.booking.create.mockResolvedValue(aBooking());
+
+      // the act and assert
+      await expect(service.create(2, {seats: 2}, dara)).rejects.toThrow(
+        new ConflictException('Only 1 seat(s) left'),
+      )
+    });
+
+    // it.todo('never says a negative number of seats is left');
+    it('never says a negative number of seats is left', async () => {
+      prisma.event.findUnique.mockResolvedValue(
+        anEvent({capacity: 20, booked: 21}),
+      );
+      prisma.event.updateMany.mockResolvedValue({count:0});
+
+      await expect(service.create(2, {seats: 2}, dara)).rejects.toThrow(
+        new ConflictException('Only 0 seat(s) left'),
+      );
+    });
+
+    // it.todo('turns the unique constraint error (P2002) into 409 "already booked"');
+    it('turns the unique constraint error (P2002) into 409 "already booked"', async() => {
+      prisma.event.findUnique.mockResolvedValue(anEvent())
+      prisma.event.updateMany.mockResolvedValue({count:1})
+      prisma.booking.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError(
+          'Unique constraint failed',
+          {
+            code: 'P2002',
+            clientVersion: 'test',
+          },
+        )
+      );
+
+      await expect(service.create(2, {seats:2}, dara)).rejects.toThrow(
+        new ConflictException('Already Booked'),
+      );
+    });
+
+    // it.todo('lets other database errors through unchanged (they become a 500)');
+    it('lets other database errors through unchanged (they become a 500)', async () => {
+      prisma.event.findUnique.mockRejectedValue(new Error('Database error'));
+
+      await expect(service.create(2, {seats: 2}, dara)).rejects.toThrow(
+        new Error('Database error'),
+      );
+    })
   });
 
   describe('findOne and remove', () => {
