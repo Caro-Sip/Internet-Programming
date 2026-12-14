@@ -1,10 +1,11 @@
 import { Test } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BookingsService } from './bookings.service.js';
 import { createPrismaMock, type PrismaMock } from '../testing/prisma-mock.js';
 import { aBooking, anEvent, dara } from '../testing/fixtures.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { AuthUser } from '../auth/auth-user.js';
 
 // Unit tests: the real BookingsService with a fake PrismaService.
 // They run in milliseconds and need no database.
@@ -114,10 +115,44 @@ describe('BookingsService', () => {
 
   describe('findOne and remove', () => {
     // TODO A2
-    it.todo('returns my own booking');
-    it.todo('403 for someone else’s booking, 404 for a missing one');
-    it.todo(
-      'remove deletes the booking and gives the seats back, in one transaction',
-    );
+    // it.todo('returns my own booking');
+    it('returns my own booking', async () => {
+      const mine = aBooking({id: 3, userId: dara.id})
+      prisma.booking.findUnique.mockResolvedValue(mine);
+      
+      const result = await service.findOne(7, dara)
+      
+      expect(result).toEqual(mine);
+      expect(prisma.booking.findUnique).toHaveBeenCalledWith({where:{id: 7}});
+    })
+    // it.todo('403 for someone else’s booking, 404 for a missing one');
+    it('403 for someone else\'s booking, 404 for a missing one', async () => {
+      prisma.booking.findUnique.mockImplementation(async ({where}) => {
+        if (where.id === 1) return aBooking({id: 1, userId:999});
+        return null;
+      })
+
+      await expect(service.findOne(1,dara)).rejects.toThrow(
+        new ForbiddenException('This is not your booking'),
+      );
+      await expect(service.findOne(2,dara)).rejects.toThrow(
+        new NotFoundException('Booking 2 not found')
+      );
+    })
+    // it.todo( 'remove deletes the booking and gives the seats back, in one transaction',);
+    it('remove deletes the booking and gives the seats back, in one transaction', async () => {
+      const myBooking = aBooking({ eventId: 2, seats: 3, userId: dara.id});
+      prisma.booking.findUnique.mockResolvedValue(myBooking);
+
+      await service.remove(1,dara);
+      expect(prisma.booking.delete).toHaveBeenCalledWith({where: {id:1}});
+
+      expect(prisma.event.update).toHaveBeenCalledWith({
+        where: { id: 2 },
+        data: { booked: { decrement: 3 } },
+      });
+      
+      expect(prisma.$transaction).toHaveBeenCalled();
+    })
   });
 });
