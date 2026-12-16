@@ -4,10 +4,15 @@ import { test, expect } from '@playwright/test';
 // so never count "all events": look for the seeded events by name.
 // Remove .fixme when you start a test.
 
-test.fixme('B1: the category filter shows only sport events', async ({ page }) => {
+test('B1: the category filter shows only sport events', async ({ page }) => {
   // Choose "Sport" in the Category select (role combobox).
   // Expect exactly one card (role article) containing Football Friday,
   // and the Git Workshop link hidden.
+  await page.goto('/');
+
+  await page.getByRole('combobox').selectOption('sport');
+  await expect(page.getByText('Football Friday')).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Git Workshop'})).toBeHidden();
 });
 
 test.fixme('B2: a search with no match says so', async ({ page }) => {
