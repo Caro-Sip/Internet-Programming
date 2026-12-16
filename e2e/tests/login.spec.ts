@@ -38,6 +38,19 @@ test.describe('logged out', () => {
     // Switch the login page to "Create an account". Use a unique email
     // (`lina.${Date.now()}@example.edu`) so the test can run again.
     // Expect the home page, the new name in the header and a "Log out" button.
+    await page.goto('/');
+
+    await page.getByRole('link', {name: 'Log in'}).click();
+    await page.getByRole('button', { name: 'No account yet? Create one' }).click();
+
+    await page.getByLabel('Name').fill('Lina');
+    await page.getByLabel('Email').fill(`lina.${Date.now()}@example.edu`);
+    await page.getByLabel('Password').fill('student-pass');
+    await page.getByRole('button', {name: 'Create account'}).click();
+
+    await expect(page).toHaveURL('/');
+    await expect(page.getByText('Lina')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log out'})).toBeVisible();
   });
 });
 
