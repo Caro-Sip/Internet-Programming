@@ -58,13 +58,28 @@ test.describe('logged in as a student', () => {
   // Needs C5 (the student's saved state)
   test.use({ storageState: STATE.student });
 
-  test.fixme('C4: a student who opens /events/new is sent back with a notice', async ({ page }) => {
+  test('C4: a student who opens /events/new is sent back with a notice', async ({ page }) => {
     // Expect the URL /?denied=1, the alert "Only organisers can create events."
     // and no "New event" link.
+    await page.goto('/events/new');
+
+    await expect(page).toHaveURL('/?denied=1');
+    await expect(page.getByRole('alert')).toContainText('Only organisers can create events');
+    await expect(page.getByRole('link', {name: 'New event'})).not.toBeVisible();
   });
 
-  test.fixme('C6: logging out hides the private pages', async ({ page }) => {
+  test('C6: logging out hides the private pages', async ({ page }) => {
     // Log out with the header button. Expect "Log in", no "My bookings",
     // and /my-bookings now redirects to /login?redirect=/my-bookings.
+    await page.goto('/');
+
+    await page.getByRole('button', {name: 'Log out'}).click();
+
+    await expect(page.getByRole('link', {name: 'Log in'})).toBeVisible();
+    await expect(page.getByRole('link', {name: 'My bookings'})).not.toBeVisible();
+    
+    await page.goto('my-bookings');
+
+    await expect(page).toHaveURL('/login?redirect=/my-bookings');
   });
 });
