@@ -3,10 +3,23 @@ import { LoginPage } from '../pages/LoginPage';
 import { STATE, users } from '../test-env';
 
 test.describe('logged out', () => {
-  test.fixme('C1: an empty form shows errors and sends nothing', async ({ page }) => {
+  test('C1: an empty form shows errors and sends nothing', async ({ page }) => {
     // Record the requests the page sends: page.on('request', req => ...)
     // Submit the empty login form. Expect "Enter a valid email address." and
     // "Enter your password.", and no request to /auth/.
+    await page.goto('/login');
+
+    const apiReq: string[] = [];
+
+    page.on('request', req => {
+      if(req.url().includes('/auth/')) apiReq.push(req.url());
+    });
+    await page.getByRole('button', {name: 'Log in'}).click();
+    
+
+    await expect(page.getByText('Enter a valid email address')).toBeVisible();
+    await expect(page.getByText('Enter your password')).toBeVisible();
+    expect(apiReq).toEqual([]);
   });
 
   test.fixme('C2: a wrong password shows the API error', async ({ page }) => {
