@@ -24,9 +24,14 @@ test('B2: a search with no match says so', async ({ page }) => {
   await expect(page.getByText('No events match your search.')).toBeVisible();
 });
 
-test.fixme('B3: a full event cannot be booked', async ({ page }) => {
+test('B3: a full event cannot be booked', async ({ page }) => {
   // Open Football Friday from the list (22 of 22 seats taken).
   // Expect its heading, "This event is full." and no "Log in to book" link.
+  await page.goto('/');
+
+  await page.getByRole('searchbox', { name: 'Search'}).fill('Football Friday');
+  await page.getByRole('link', { name: 'Football Friday' }).click();
+  await expect(page.getByText('This event is full.')).toBeVisible();
 });
 
 test.fixme('B4: unknown pages and unknown events show a message', async ({ page }) => {
