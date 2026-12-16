@@ -31,10 +31,19 @@ test('B3: a full event cannot be booked', async ({ page }) => {
 
   await page.getByRole('searchbox', { name: 'Search'}).fill('Football Friday');
   await page.getByRole('link', { name: 'Football Friday' }).click();
+  await expect(page.getByRole('heading', {name: 'Football Friday'})).toBeVisible();
   await expect(page.getByText('This event is full.')).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Log in to book'})).not.toBeVisible();
 });
 
-test.fixme('B4: unknown pages and unknown events show a message', async ({ page }) => {
+test('B4: unknown pages and unknown events show a message', async ({ page }) => {
   // 1. /this/page/does/not/exist: heading "Page not found"; "Back to events" goes to /
   // 2. /events/99999: an alert containing "Event 99999 not found"
+  await page.goto('/this/page/does/not/exist');
+
+  await expect(page.getByRole('heading', {name:'Page not found'})).toBeVisible();
+  await expect(page.getByRole('link', {name:'Back to events'})).toBeVisible();
+  
+  await page.getByRole('link', {name: 'Back to events'}).click();
+  await expect(page).toHaveURL('/');
 });
