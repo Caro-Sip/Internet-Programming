@@ -22,12 +22,19 @@ test.describe('logged out', () => {
     expect(apiReq).toEqual([]);
   });
 
-  test.fixme('C2: a wrong password shows the API error', async ({ page }) => {
+  test('C2: a wrong password shows the API error', async ({ page }) => {
     // Use the LoginPage page object. Expect the alert "Invalid email or password"
     // and the URL still /login.
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+
+    await loginPage.logIn(users.organiser.email, 'wrong-organiser-pass');
+
+    await expect(loginPage.error).toContainText('Invalid email or password');
+    await expect(page).toHaveURL('/login');
   });
 
-  test.fixme('C3: a new student creates an account and is logged in', async ({ page }) => {
+  test('C3: a new student creates an account and is logged in', async ({ page }) => {
     // Switch the login page to "Create an account". Use a unique email
     // (`lina.${Date.now()}@example.edu`) so the test can run again.
     // Expect the home page, the new name in the header and a "Log out" button.
