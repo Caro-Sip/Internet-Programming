@@ -10,13 +10,18 @@ test('B1: the category filter shows only sport events', async ({ page }) => {
   // and the Git Workshop link hidden.
   await page.goto('/');
 
-  await page.getByRole('combobox').selectOption('sport');
+  await page.getByRole('combobox', { name: 'Category'}).selectOption('sport');
   await expect(page.getByText('Football Friday')).toBeVisible();
   await expect(page.getByRole('link', {name: 'Git Workshop'})).toBeHidden();
 });
 
-test.fixme('B2: a search with no match says so', async ({ page }) => {
+test('B2: a search with no match says so', async ({ page }) => {
   // Search for something no event has. Expect "No events match your search." and 0 cards.
+  await page.goto('/');
+  
+  await page.getByRole('searchbox', { name: 'Search'}).fill('Life is a lie');
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await expect(page.getByText('No events match your search.')).toBeVisible();
 });
 
 test.fixme('B3: a full event cannot be booked', async ({ page }) => {
