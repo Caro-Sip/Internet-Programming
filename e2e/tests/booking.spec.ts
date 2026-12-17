@@ -1,3 +1,4 @@
+import { create } from 'node:domain';
 import { test, expect } from '../fixtures';
 import { STATE } from '../test-env';
 
@@ -51,6 +52,22 @@ test('D2: cancelling a booking asks first, then gives the seats back', async ({ 
 test('D3: asking for more seats than are left shows an error and books nothing', async ({ page, createEvent }) => {
   // Event with 3 seats. Ask for 4. Expect "You can book at most 3 seats.",
   // the same URL, and no POST to /events/:id/bookings.
+  const event = await createEvent({capacity:3});
+  const apiReq: string[] = [];
+
+  await page.goto('/');
+  await page.getByText(event.title).click();
+  await page.getByLabel('Seats').fill('4');
+  
+  page.on('request', req => {
+    if(req.method() === 'POST' && req.url().includes(`/events/${event.id}/bookings`)) apiReq.push(req.url());
+  })
+  const eventUrl = page.url();
+  await page.getByRole('button', {name: 'Book'}).click();
+  await expect(page).toHaveURL(eventUrl);
+
+  await expect(page.getByText('You can book at most 3 seats.')).toBeVisible();
+  expect(apiReq).toEqual([]);
 });
 
 test.fixme('D4: booking the same event twice is refused', async ({ page, createEvent }) => {
