@@ -70,7 +70,20 @@ test('D3: asking for more seats than are left shows an error and books nothing',
   expect(apiReq).toEqual([]);
 });
 
-test.fixme('D4: booking the same event twice is refused', async ({ page, createEvent }) => {
+test('D4: booking the same event twice is refused', async ({ page, createEvent }) => {
   // Book 1 seat, go back to the event page, book again.
   // Expect the alert "You already booked this event" (the week 10 rule, from the API).
+  const event = await createEvent();
+
+  await page.goto('/');
+  await page.getByText(event.title).click();
+  await page.getByLabel('Seats').fill('2');
+  await page.getByRole('button', {name: 'book'}).click();
+  await expect(page).toHaveURL('/my-bookings');
+
+  await page.goto(`/events/${event.id}`);
+  await page.getByLabel('Seats').fill('2');
+  await page.getByRole('button', {name: 'book'}).click();
+
+  await expect(page.getByRole('alert')).toContainText('You already booked this event');
 });
