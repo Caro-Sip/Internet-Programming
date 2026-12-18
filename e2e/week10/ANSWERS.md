@@ -1,0 +1,5 @@
+1. The reason why the event was create directly through the API via createEvent because it acts like a fixture. the purpose of part D is to test user booking event specifically and since this is an e2e test, we specifically test the booking user flow.
+2. A bug that only playwright can test is the mistake in user flow, like the book button doesn't take the user to the /my-bookings. additionally, component are isolated without any interaction between components.
+3. Because expecting the page's url directly via page.url() is immediate, it doesn't return a promise so it's unreliable whereas check the page via expect to have url will wait.
+4. Two tests touch the same event like git workshop seats. left over authentication user state.
+5. The test proves that when there's a race condition causing a mismatch in the displayed seats left and the user book is beyond the capacity, the API throws an error that is managed by the frontend gracefully with an alert. But this does not prove if the API actually throws a 409 error, it belongs in a different test.
