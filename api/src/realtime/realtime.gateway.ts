@@ -59,6 +59,6 @@ export class RealtimeGateway implements OnGatewayConnection {
   // Only to one user's browsers (all their tabs and devices)
   notify(userId: number, notification: Notification): void {
     // TODO A2: send 'notification' to the room of this user only
-    this.server.to(`userId:${userId}`).emit('notification',notification);
+    this.server.to(`user:${userId}`).emit('notification',notification);
   }
 }

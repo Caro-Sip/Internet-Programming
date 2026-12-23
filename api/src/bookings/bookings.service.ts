@@ -58,7 +58,9 @@ export class BookingsService {
     // TODO B1: now that the transaction has committed, announce the new seat count
     // (this.realtime.seatsChanged) and notify the event's organiser (this.realtime.notify):
     // "<email> booked <n> seat(s) for <title>"
-    void event;
+    this.realtime.seatsChanged({eventId, booked: event.booked, capacity: event.capacity});
+    const text = `${user.email} booked ${booking.seats} seat(s) for ${event.title}`;
+    this.realtime.notify(event.organiserId, {eventId, text});
     return booking;
   }
 
